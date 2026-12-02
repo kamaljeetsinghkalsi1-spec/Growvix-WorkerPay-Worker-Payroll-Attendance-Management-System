@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102448">
+<title>Growvix WorkerPay</title>
+<style>
+:root{--navy:#102448;--blue:#2563eb;--green:#16a34a;--bg:#f3f6fb;--line:#e2e8f0;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#172033;font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:24px;font-weight:800;letter-spacing:.3px}
+.brand small{display:block;font-size:12px;font-weight:400;color:#b9c9e5;margin-top:4px}
+.top-actions{display:flex;gap:8px}
+.top-actions button{background:#fff;color:var(--navy);border:0;border-radius:8px;padding:9px 13px;font-weight:700}
+.container{max-width:1200px;margin:auto;padding:22px 16px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:23px;margin:0 0 5px}
+.sub{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:16px}
+.stat span{font-size:12px;color:var(--muted)}
+.stat strong{display:block;font-size:25px;margin-top:9px;color:var(--navy)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:8px}
+.tabs button{white-space:nowrap;background:white;border:1px solid var(--line);border-radius:8px;padding:11px 15px;color:#334155;font-weight:700}
+.tabs button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.panel{margin-bottom:15px}
+.panel h2{font-size:17px;margin:0 0 15px;color:var(--navy)}
+.section{display:none}
+.section.active{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:700;color:#475569}
+.field input,.field select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white;min-width:0}
+.primary,.secondary,.danger{border:0;border-radius:8px;padding:11px 16px;font-weight:700}
+.primary{background:var(--blue);color:white}
+.secondary{background:#eaf0fb;color:var(--navy)}
+.danger{background:#fee2e2;color:#b91c1c}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}
+th{background:#f1f5f9;color:#334155}
+.empty{text-align:center;color:var(--muted);padding:22px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.result{background:#eff6ff;border:1px solid #bfdbfe;padding:14px;border-radius:9px;margin-top:14px;line-height:1.8}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+#salarySlip{display:none}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .form-grid{grid-template-columns:1fr}
+ .container{padding:15px 11px}
+ .stat strong{font-size:21px}
+}
+@media print{
+ body{background:white}
+ body.printing #app{display:none!important}
+ body.printing #salarySlip{display:block!important}
+ #salarySlip{padding:25px;color:#111;font-family:Arial}
+ #salarySlip h1{text-align:center;font-size:25px}
+ #salarySlip .slip-header{text-align:center;border-bottom:3px solid #102448;padding-bottom:15px}
+ #salarySlip table{min-width:0;margin-top:20px}
+ #salarySlip td,#salarySlip th{border:1px solid #bbb}
+ #salarySlip .signature{margin-top:70px;display:flex;justify-content:space-between}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand">GROWVIX WORKERPAY
+  <small>under Jobnyojana.blog | Workforce Management</small>
+ </div>
+ <div class="top-actions">
+  <button onclick="toggleLanguage()" id="langBtn">ਪੰਜਾਬੀ</button>
+  <button onclick="exportBackup()" data-en="Backup" data-pa="ਬੈਕਅੱਪ">Backup</button>
+ </div>
+</header>
+
+<main class="container">
+ <div class="welcome">
+  <div>
+   <h1 data-en="Worker Payroll Dashboard" data-pa="ਵਰਕਰ ਤਨਖਾਹ ਡੈਸ਼ਬੋਰਡ">Worker Payroll Dashboard</h1>
+   <div class="sub" data-en="Manage workers, attendance and monthly payments" data-pa="ਵਰਕਰ, ਹਾਜ਼ਰੀ ਅਤੇ ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨ ਸੰਭਾਲੋ">Manage workers, attendance and monthly payments</div>
+  </div>
+  <div class="sub" id="today"></div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><span data-en="Total Workers" data-pa="ਕੁੱਲ ਵਰਕਰ">Total Workers</span><strong id="totalWorkers">0</strong></div>
+  <div class="stat"><span data-en="Present Today" data-pa="ਅੱਜ ਹਾਜ਼ਰ">Present Today</span><strong id="presentToday">0</strong></div>
+  <div class="stat"><span data-en="Monthly Advances" data-pa="ਮਹੀਨਾਵਾਰ ਐਡਵਾਂਸ">Monthly Advances</span><strong id="advanceTotal">₹0</strong></div>
+  <div class="stat"><span data-en="Monthly Payroll" data-pa="ਮਹੀਨਾਵਾਰ ਤਨਖਾਹ">Monthly Payroll</span><strong id="payrollTotal">₹0</strong></div>
+ </div>
+
+ <nav class="tabs">
+  <button class="active" onclick="showTab('workers',this)" data-en="Workers" data-pa="ਵਰਕਰ">Workers</button>
+  <button onclick="showTab('attendance',this)" data-en="Attendance" data-pa="ਹਾਜ਼ਰੀ">Attendance</button>
+  <button onclick="showTab('advances',this)" data-en="Advances" data-pa="ਐਡਵਾਂਸ">Advances</button>
+  <button onclick="showTab('reports',this)" data-en="Monthly Report" data-pa="ਮਹੀਨਾਵਾਰ ਰਿਪੋਰਟ">Monthly Report</button>
+  <button onclick="showTab('slips',this)" data-en="Salary Slip" data-pa="ਤਨਖਾਹ ਸਲਿੱਪ">Salary Slip</button>
+ </nav>
+
+ <!-- WORKERS -->
+ <section id="workers" class="section active">
+  <div class="panel">
+   <h2 data-en="Add New Worker" data-pa="ਨਵਾਂ ਵਰਕਰ ਜੋੜੋ">Add New Worker</h2>
+   <form id="workerForm">
+    <div class="form-grid">
+     <div class="field"><label data-en="Worker Name" data-pa="ਵਰਕਰ ਦਾ ਨਾਮ">Worker Name</label><input id="wName" required placeholder="Full name"></div>
+     <div class="field"><label data-en="Mobile Number" data-pa="ਮੋਬਾਈਲ ਨੰਬਰ">Mobile Number</label><input id="wMobile" type="tel" placeholder="Mobile number"></div>
+     <div class="field"><label data-en="Designation / Work" data-pa="ਕੰਮ / ਅਹੁਦਾ">Designation / Work</label><input id="wJob" placeholder="Mason, Helper, Carpenter..."></div>
+     <div class="field"><label data-en="Daily Wage (₹)" data-pa="ਰੋਜ਼ਾਨਾ ਮਜ਼ਦੂਰੀ (₹)">Daily Wage (₹)</label><input id="wWage" type="number" min="0" step=".01" required placeholder="600"></div>
+     <div class="field"><label data-en="Overtime Rate Per Hour (₹)" data-pa="ਓਵਰਟਾਈਮ ਪ੍ਰਤੀ ਘੰਟਾ (₹)">Overtime Rate Per Hour (₹)</label><input id="wOT" type="number" min="0" step=".01" value="0"></div>
+    </div>
+    <div class="actions"><button class="primary" type="submit" data-en="Save Worker" data-pa="ਵਰਕਰ ਸੇਵ ਕਰੋ">Save Worker</button></div>
+   </form>
+  </div>
+  <div class="panel">
+   <h2 data-en="Worker Directory" data-pa="ਵਰਕਰ ਸੂਚੀ">Worker Directory</h2>
+   <div class="table-wrap"><table><thead><tr>
+    <th>Name</th><th>Mobile</th><th>Work</th><th>Daily Wage</th><th>OT / Hour</th><th>Action</th>
+   </tr></thead><tbody id="workerRows"></tbody></table></div>
+  </div>
+ </section>
+
+ <!-- ATTENDANCE -->
+ <section id="attendance" class="section">
+  <div class="panel">
+   <h2 data-en="Mark Daily Attendance & Overtime" data-pa="ਰੋਜ਼ਾਨਾ ਹਾਜ਼ਰੀ ਅਤੇ ਓਵਰਟਾਈਮ ਦਰਜ ਕਰੋ">Mark Daily Attendance & Overtime</h2>
+   <form id="attendanceForm">
+    <div class="form-grid">
+     <div class="field"><label>Worker / ਵਰਕਰ</label><select id="aWorker" required></select></div>
+     <div class="field"><label>Date / ਮਿਤੀ</label><input id="aDate" type="date" required></div>
+     <div class="field"><label data-en="Attendance Status" data-pa="ਹਾਜ਼ਰੀ ਦੀ ਸਥਿਤੀ">Attendance Status</label>
+      <select id="aStatus">
+       <option value="Present">Present / ਹਾਜ਼ਰ</option>
+       <option value="Half Day">Half Day / ਅੱਧਾ ਦਿਨ</option>
+       <option value="Absent">Absent / ਗੈਰ-ਹਾਜ਼ਰ</option>
+       <option value="Leave">Leave / ਛੁੱਟੀ</option>
+      </select>
+     </div>
+     <div class="field"><label data-en="Overtime Hours" data-pa="ਓਵਰਟਾਈਮ ਘੰਟੇ">Overtime Hours</label><input id="aOT" type="number" min="0" step=".5" value="0"></div>
+    </div>
+    <div class="actions"><button class="primary" type="submit" data-en="Save Attendance" data-pa="ਹਾਜ਼ਰੀ ਸੇਵ ਕਰੋ">Save Attendance</button></div>
+   </form>
+   <p class="note">One attendance record per worker per date. Saving again updates that record.</p>
+  </div>
+  <div class="panel">
+   <h2 data-en="Attendance Records" data-pa="ਹਾਜ਼ਰੀ ਰਿਕਾਰਡ">Attendance Records</h2>
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Worker</th><th>Status</th><th>OT Hours</th><th>Action</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+  </div>
+ </section>
+
+ <!-- ADVANCES -->
+ <section id="advances" class="section">
+  <div class="panel">
+   <h2 data-en="Record Worker Advance" data-pa="ਵਰਕਰ ਦਾ ਐਡਵਾਂਸ ਦਰਜ ਕਰੋ">Record Worker Advance</h2>
+   <form id="advanceForm">
+    <div class="form-grid">
+     <div class="field"><label>Worker / ਵਰਕਰ</label><select id="dWorker" required></select></div>
+     <div class="field"><label>Date / ਮਿਤੀ</label><input id="dDate" type="date" required></div>
+     <div class="field"><label data-en="Advance Amount (₹)" data-pa="ਐਡਵਾਂਸ ਰਕਮ (₹)">Advance Amount (₹)</label><input id="dAmount" type="number" min=".01" step=".01" required></div>
+     <div class="field"><label data-en="Purpose / Note" data-pa="ਕਾਰਨ / ਨੋਟ">Purpose / Note</label><input id="dNote" placeholder="Optional"></div>
+    </div>
+    <div class="actions"><button class="primary" type="submit" data-en="Save Advance" data-pa="ਐਡਵਾਂਸ ਸੇਵ ਕਰੋ">Save Advance</button></div>
+   </form>
+  </div>
+  <div class="panel">
+   <h2 data-en="Advance Payment History" data-pa="ਐਡਵਾਂਸ ਭੁਗਤਾਨ ਇਤਿਹਾਸ">Advance Payment History</h2>
+   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Worker</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead><tbody id="advanceRows"></tbody></table></div>
+  </div>
+ </section>
+
+ <!-- REPORTS -->
+ <section id="reports" class="section">
+  <div class="panel">
+   <h2 data-en="Monthly Payroll Report" data-pa="ਮਹੀਨਾਵਾਰ ਤਨਖਾਹ ਰਿਪੋਰਟ">Monthly Payroll Report</h2>
+   <div class="form-grid">
+    <div class="field"><label>Month / ਮਹੀਨਾ</label><input id="rMonth" type="month"></div>
+   </div>
+   <div class="actions"><button class="primary" onclick="renderReport()" data-en="Generate Report" data-pa="ਰਿਪੋਰਟ ਬਣਾਓ">Generate Report</button><button class="secondary" onclick="exportCSV()" data-en="Export CSV" data-pa="CSV ਡਾਊਨਲੋਡ">Export CSV</button></div>
+   <div class="result" id="reportSummary">Select a month to generate your report.</div>
+  </div>
+  <div class="panel">
+   <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Present</th><th>Half Days</th><th>OT Hours</th><th>Wages</th><th>OT Pay</th><th>Advances</th><th>Net Pay</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+  </div>
+ </section>
+
+ <!-- SALARY SLIP -->
+ <section id="slips" class="section">
+  <div class="panel">
+   <h2 data-en="Generate Individual Salary Slip" data-pa="ਵਰਕਰ ਦੀ ਤਨਖਾਹ ਸਲਿੱਪ ਬਣਾਓ">Generate Individual Salary Slip</h2>
+   <div class="form-grid">
+    <div class="field"><label>Worker / ਵਰਕਰ</label><select id="sWorker"></select></div>
+    <div class="field"><label>Month / ਮਹੀਨਾ</label><input id="sMonth" type="month"></div>
+   </div>
+   <div class="actions"><button class="primary" onclick="generateSlip()" data-en="Preview Salary Slip" data-pa="ਸਲਿੱਪ ਵੇਖੋ">Preview Salary Slip</button><button class="secondary" onclick="printSlip()" data-en="Print / Save PDF" data-pa="ਪ੍ਰਿੰਟ / PDF ਸੇਵ">Print / Save PDF</button></div>
+   <div id="slipPreview" class="result">Select a worker and month to preview the salary slip.</div>
+  </div>
+ </section>
+</main>
+<footer>Growvix WorkerPay | under Jobnyojana.blog<br>Local data storage • Keep regular backups</footer>
+</div>
+
+<!-- PRINT AREA -->
+<div id="salarySlip"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+const monthNow=today.slice(0,7);
+let workers=[],attendance=[],advances=[],lang="en",currentSlip=null;
+
+function load(){
+ try{
+  workers=JSON.parse(localStorage.getItem("wp_workers")||"[]");
+  attendance=JSON.parse(localStorage.getItem("wp_attendance")||"[]");
+  advances=JSON.parse(localStorage.getItem("wp_advances")||"[]");
+ }catch(e){workers=[];attendance=[];advances=[]}
+}
+function save(){
+ localStorage.setItem("wp_workers",JSON.stringify(workers));
+ localStorage.setItem("wp_attendance",JSON.stringify(attendance));
+ localStorage.setItem("wp_advances",JSON.stringify(advances));
+}
+function money(n){return "₹"+(Number(n)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function workerName(id){return workers.find(w=>w.id===id)?.name||"Deleted worker"}
+function monthOf(date){return date.slice(0,7)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function showTab(id,btn){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+}
+function fillSelects(){
+ ["aWorker","dWorker","sWorker"].forEach(id=>{
+  const el=$(id),old=el.value;
+  el.innerHTML=workers.map(w=>`<option value="${w.id}">${safe(w.name)} — ${money(w.wage)}/day</option>`).join("");
+  if(old&&workers.some(w=>w.id===old))el.value=old;
+ });
+}
+function render(){
+ fillSelects();renderWorkers();renderAttendance();renderAdvances();dashboard();
+}
+function renderWorkers(){
+ $("workerRows").innerHTML=workers.length?workers.map(w=>`<tr>
+ <td>${safe(w.name)}</td><td>${safe(w.mobile)}</td><td>${safe(w.job)}</td>
+ <td>${money(w.wage)}</td><td>${money(w.ot)}</td>
+ <td><button class="danger" onclick="deleteWorker('${w.id}')">Delete</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No workers added yet.</td></tr>`;
+}
+function deleteWorker(id){
+ if(!confirm("Delete this worker? Their historical records will remain."))return;
+ workers=workers.filter(w=>w.id!==id);save();render();
+}
+$("workerForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ workers.push({id:uid(),name:$("wName").value.trim(),mobile:$("wMobile").value.trim(),job:$("wJob").value.trim(),wage:+$("wWage").value,ot:+$("wOT").value||0});
+ save();e.target.reset();$("wOT").value=0;render();alert("Worker saved successfully.");
+});
+$("attendanceForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const workerId=$("aWorker").value,date=$("aDate").value;
+ if(!workerId)return alert("Add a worker first.");
+ const status=$("aStatus").value,ot=Math.max(0,+$("aOT").value||0);
+ const old=attendance.find(a=>a.workerId===workerId&&a.date===date);
+ if(old){old.status=status;old.ot=ot}
+ else attendance.push({id:uid(),workerId,date,status,ot});
+ save();renderAttendance();dashboard();alert("Attendance saved.");
+});
+function renderAttendance(){
+ const rows=attendance.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ $("attendanceRows").innerHTML=rows.length?rows.map(a=>`<tr><td>${safe(a.date)}</td><td>${safe(workerName(a.workerId))}</td><td>${safe(a.status)}</td><td>${a.ot}</td><td><button class="danger" onclick="deleteAttendance('${a.id}')">Delete</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No attendance records.</td></tr>`;
+}
+function deleteAttendance(id){attendance=attendance.filter(a=>a.id!==id);save();renderAttendance();dashboard()}
+$("advanceForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ if(!$("dWorker").value)return alert("Add a worker first.");
+ advances.push({id:uid(),workerId:$("dWorker").value,date:$("dDate").value,amount:+$("dAmount").value,note:$("dNote").value.trim()});
+ save();e.target.reset();$("dDate").value=today;renderAdvances();dashboard();alert("Advance saved.");
+});
+function renderAdvances(){
+ const rows=advances.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ $("advanceRows").innerHTML=rows.length?rows.map(a=>`<tr><td>${safe(a.date)}</td><td>${safe(workerName(a.workerId))}</td><td>${money(a.amount)}</td><td>${safe(a.note)}</td><td><button class="danger" onclick="deleteAdvance('${a.id}')">Delete</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No advances recorded.</td></tr>`;
+}
+function deleteAdvance(id){advances=advances.filter(a=>a.id!==id);save();renderAdvances();dashboard()}
+function calc(w,month){
+ const records=attendance.filter(a=>a.workerId===w.id&&monthOf(a.date)===month);
+ const present=records.filter(a=>a.status==="Present").length;
+ const half=records.filter(a=>a.status==="Half Day").length;
+ const absent=records.filter(a=>a.status==="Absent").length;
+ const leave=records.filter(a=>a.status==="Leave").length;
+ const otHours=records.reduce((s,a)=>s+(+a.ot||0),0);
+ const wages=(present+half*.5)*w.wage;
+ const otPay=otHours*w.ot;
+ const adv=advances.filter(a=>a.workerId===w.id&&monthOf(a.date)===month).reduce((s,a)=>s+(+a.amount||0),0);
+ return {present,half,absent,leave,otHours,wages,otPay,adv,net:wages+otPay-adv};
+}
+function dashboard(){
+ $("totalWorkers").textContent=workers.length;
+ $("presentToday").textContent=attendance.filter(a=>a.date===today&&a.status==="Present").length;
+ const totalAdv=advances.filter(a=>monthOf(a.date)===monthNow).reduce((s,a)=>s+a.amount,0);
+ $("advanceTotal").textContent=money(totalAdv);
+ $("payrollTotal").textContent=money(workers.reduce((s,w)=>s+calc(w,monthNow).net,0));
+}
+function renderReport(){
+ const month=$("rMonth").value;if(!month)return alert("Select a month.");
+ const data=workers.map(w=>({w,...calc(w,month)}));
+ $("reportRows").innerHTML=data.length?data.map(x=>`<tr><td>${safe(x.w.name)}</td><td>${x.present}</td><td>${x.half}</td><td>${x.otHours}</td><td>${money(x.wages)}</td><td>${money(x.otPay)}</td><td>${money(x.adv)}</td><td><b>${money(x.net)}</b></td></tr>`).join(""):`<tr><td colspan="8" class="empty">No workers.</td></tr>`;
+ const total=data.reduce((s,x)=>s+x.net,0);
+ $("reportSummary").innerHTML=`<b>Monthly Summary / ਮਹੀਨਾਵਾਰ ਸਾਰ</b><br>Workers: ${workers.length}<br>Month: ${safe(month)}<br>Total attendance wage + overtime − advances: <b>${money(total)}</b>`;
+}
+function generateSlip(){
+ const id=$("sWorker").value,month=$("sMonth").value,w=workers.find(x=>x.id===id);
+ if(!w||!month)return alert("Select a worker and month.");
+ const c=calc(w,month);currentSlip={w,month,c};
+ $("slipPreview").innerHTML=`<b>GROWVIX WORKERPAY</b><br>Salary Slip | ਤਨਖਾਹ ਸਲਿੱਪ<br>
+ Worker: <b>${safe(w.name)}</b><br>Designation: ${safe(w.job)}<br>Month: ${safe(month)}<hr>
+ Present days: ${c.present}<br>Half days: ${c.half}<br>Absent: ${c.absent}<br>Leave: ${c.leave}<br>
+ Overtime: ${c.otHours} hours<br>Basic wages: ${money(c.wages)}<br>Overtime pay: ${money(c.otPay)}<br>
+ Advance deduction: ${money(c.adv)}<hr><b>Net Pay: ${money(c.net)}</b>`;
+ $("salarySlip").innerHTML=`
+ <div class="slip-header"><h1>GROWVIX WORKERPAY</h1><p>under Jobnyojana.blog</p><h2>Salary Slip / ਤਨਖਾਹ ਸਲਿੱਪ</h2></div>
+ <p><b>Worker:</b> ${safe(w.name)} &nbsp; <b>Designation:</b> ${safe(w.job)}</p>
+ <p><b>Salary Month:</b> ${safe(month)} &nbsp; <b>Daily Wage:</b> ${money(w.wage)}</p>
+ <table><tr><th>Description</th><th>Details</th><th>Amount</th></tr>
+ <tr><td>Present Days</td><td>${c.present}</td><td>—</td></tr>
+ <tr><td>Half Days</td><td>${c.half}</td><td>—</td></tr>
+ <tr><td>Absent / Leave</td><td>${c.absent} / ${c.leave}</td><td>—</td></tr>
+ <tr><td>Basic Wages</td><td>${c.present+c.half*.5} payable days</td><td>${money(c.wages)}</td></tr>
+ <tr><td>Overtime</td><td>${c.otHours} hours × ${money(w.ot)}</td><td>${money(c.otPay)}</td></tr>
+ <tr><td>Advance Deduction</td><td>Advance paid</td><td>− ${money(c.adv)}</td></tr>
+ <tr><th colspan="2">NET SALARY / ਕੁੱਲ ਤਨਖਾਹ</th><th>${money(c.net)}</th></tr></table>
+ <div class="signature"><div>Worker Signature: __________________</div><div>Authorised Signature: __________________</div></div>
+ <p style="margin-top:40px;text-align:center">Generated by Growvix WorkerPay</p>`;
+}
+function printSlip(){
+ if(!currentSlip){generateSlip();if(!currentSlip)return}
+ document.body.classList.add("printing");
+ window.print();
+ setTimeout(()=>document.body.classList.remove("printing"),500);
+}
+function exportCSV(){
+ const month=$("rMonth").value;if(!month)return alert("Select a month first.");
+ const rows=[["Worker","Present","Half Days","Absent","Leave","OT Hours","Wages","OT Pay","Advances","Net Pay"]];
+ workers.forEach(w=>{const c=calc(w,month);rows.push([w.name,c.present,c.half,c.absent,c.leave,c.otHours,c.wages,c.otPay,c.adv,c.net])});
+ download("workerpay-"+month+".csv",rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv");
+}
+function exportBackup(){
+ const data={workers,attendance,advances,exportedAt:new Date().toISOString()};
+ download("workerpay-backup.json",JSON.stringify(data,null,2),"application/json");
+}
+function download(name,content,type){
+ const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+function toggleLanguage(){
+ lang=lang==="en"?"pa":"en";
+ document.querySelectorAll("[data-en]").forEach(el=>el.textContent=el.dataset[lang]);
+ $("langBtn").textContent=lang==="en"?"ਪੰਜਾਬੀ":"English";
+ document.documentElement.lang=lang==="en"?"en":"pa";
+}
+$("aDate").value=today;$("dDate").value=today;
+$("rMonth").value=monthNow;$("sMonth").value=monthNow;
+$("today").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+load();render();
+</script>
+</body>
+</html>
